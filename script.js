@@ -375,23 +375,23 @@ function draw() {
             // player has side powerup of achtung.sides, players can move out of canvas
             if (players[player].x < 0) {
                 players[player].x = h
-                prevPosX = h
-                prevprevPosX = h
+                prevPosX += h
+                prevprevPosX += h
             }
             if (players[player].x > h) {
                 players[player].x = 0
-                prevPosX = 0
-                prevprevPosX = 0
+                prevPosX -= h
+                prevprevPosX -= h
             }
             if (players[player].y < 0) {
                 players[player].y = h
-                prevPosY = h
-                prevprevPosY = h
+                prevPosY += h
+                prevprevPosY += h
             }
             if (players[player].y > h) {
                 players[player].y = 0
-                prevPosY = 0
-                prevprevPosY = 0
+                prevPosY -= h
+                prevprevPosY -= h
             }
         } else {
             if (
