@@ -1,3 +1,16 @@
+const CONFIG = {
+    TURN_SPEED: 0.06, // in radians per frame
+    POWERUP_PROB: 0.005, // in percent
+    BRIDGE_PROB: 0.005, // in percent
+    BRIDGE_SIZE: 10, // in frames
+    GREEN_TIMEOUT: 8000, // in milliseconds
+    RED_TIMEOUT: 5000, // in milliseconds
+    POWERUP_LIMIT: 30,
+    FLICKER_CYCLE: 40,
+    HITBOX_ANGLE: 55, // in degrees
+    HITBOX_ANGLE_ROBOT: 45, // in degrees
+}
+
 // players
 let players = {
     fred: { powerup: { toClear: [] }, score: 0, ready: false },
@@ -57,10 +70,6 @@ let canvasID,
     blue = getComputedStyle(document.documentElement).getPropertyValue(`--blue`),
     bluet = getComputedStyle(document.documentElement).getPropertyValue(`--blue-t`),
     tFrame = 0, // cur frame in draw
-    powerupProb = 0.005, // in percent
-    bridgeProb = 0.005, // in percent
-    bridgeSize = 10, // in frames
-    turnSpeed = 0.06, // in radians per frame
     w,
     h,
     w100th,
@@ -289,12 +298,12 @@ function draw() {
     ctxDO.lineWidth = borderWidth
     ctxDO.strokeStyle = "#000000"
     ctxDO.strokeRect(borderWidth / 2, borderWidth / 2, h - borderWidth, h - borderWidth)
-    if (achtung.sides != 0) ctxDO.strokeStyle = `rgba(255, 255, 0, ${Math.abs((tFrame % 40) - 20) / 20})`
+    if (achtung.sides != 0) ctxDO.strokeStyle = `rgba(255, 255, 0, ${Math.abs((tFrame % CONFIG.FLICKER_CYCLE) - 20) / 20})`
     else ctxDO.strokeStyle = yellow // if sides, border flickers
     ctxDO.strokeRect(borderWidth / 2, borderWidth / 2, h - borderWidth, h - borderWidth)
 
     // spawn new powerup if arcade mode and math.random() < powerup probability
-    if (achtung.gamemode == 1) if (Math.random() < powerupProb) powerupSpawner()
+    if (achtung.gamemode == 1) if (Math.random() < CONFIG.POWERUP_PROB) powerupSpawner()
 
     // loop through players and draw them
     for (const player in players) {
@@ -312,11 +321,11 @@ function draw() {
         if (players[player].powerup.reverse == 0) {
             if (players[player].powerup.side == 0) {
                 ctxDO.fillStyle = yellow
-            } else ctxDO.fillStyle = `rgba(255, 255, 0, ${Math.abs((tFrame % 40) - 20) / 20})` // flicker dot if side powerup
+            } else ctxDO.fillStyle = `rgba(255, 255, 0, ${Math.abs((tFrame % CONFIG.FLICKER_CYCLE) - 20) / 20})` // flicker dot if side powerup
         } else {
             if (players[player].powerup.side == 0) {
                 ctxDO.fillStyle = blue
-            } else ctxDO.fillStyle = `rgba(0, 0, 255, ${Math.abs((tFrame % 40) - 20) / 20})` // flicker dot if side powerup
+            } else ctxDO.fillStyle = `rgba(0, 0, 255, ${Math.abs((tFrame % CONFIG.FLICKER_CYCLE) - 20) / 20})` // flicker dot if side powerup
         }
         if (players[player].powerup.robot == 0) {
             // draw dot if normal
@@ -343,12 +352,12 @@ function draw() {
         if (players[player].powerup.robot == 0) {
             // if normal
             if (players[player].turnL) {
-                if (players[player].powerup.reverse == 0) players[player].dir -= turnSpeed / Math.pow(players[player].powerup.size, 0.3)
-                else players[player].dir += turnSpeed / Math.pow(players[player].powerup.size, 0.3)
+                if (players[player].powerup.reverse == 0) players[player].dir -= CONFIG.TURN_SPEED / Math.pow(players[player].powerup.size, 0.3)
+                else players[player].dir += CONFIG.TURN_SPEED / Math.pow(players[player].powerup.size, 0.3)
             }
             if (players[player].turnR) {
-                if (players[player].powerup.reverse == 0) players[player].dir += turnSpeed / Math.pow(players[player].powerup.size, 0.3)
-                else players[player].dir -= turnSpeed / Math.pow(players[player].powerup.size, 0.3)
+                if (players[player].powerup.reverse == 0) players[player].dir += CONFIG.TURN_SPEED / Math.pow(players[player].powerup.size, 0.3)
+                else players[player].dir -= CONFIG.TURN_SPEED / Math.pow(players[player].powerup.size, 0.3)
             }
         } else {
             // if robot
@@ -409,13 +418,13 @@ function draw() {
         // insert bridge
         if (!players[player].bridge) {
             // if not already bridge
-            if (Math.random() < bridgeProb) {
+            if (Math.random() < CONFIG.BRIDGE_PROB) {
                 // if math.random() less than prob for bridge
                 players[player].bridge = true
             }
             players[player].bridgeFrame = tFrame // what frame did bridge start
         }
-        if (players[player].bridgeFrame < tFrame - (bridgeSize / players[player].powerup.speed) * players[player].powerup.size) {
+        if (players[player].bridgeFrame < tFrame - (CONFIG.BRIDGE_SIZE / players[player].powerup.speed) * players[player].powerup.size) {
             // stop bridge when bridgeSize frame has passed
             players[player].bridge = false
         }
@@ -439,17 +448,23 @@ function draw() {
         // check collision
         const pxFront = Math.round(players[player].x + mathCos(players[player].dir) * hitboxSize * players[player].powerup.size)
         const pyFront = Math.round(players[player].y + mathSin(players[player].dir) * hitboxSize * players[player].powerup.size)
-        const pxFront2 = Math.round(players[player].x + mathCos(players[player].dir))
-        const pyFront2 = Math.round(players[player].y + mathSin(players[player].dir))
-        const pxLeft = Math.round(players[player].x + mathCos(players[player].dir - r2d(55)) * hitboxSize * players[player].powerup.size)
-        const pyLeft = Math.round(players[player].y + mathSin(players[player].dir - r2d(55)) * hitboxSize * players[player].powerup.size)
-        const pxRight = Math.round(players[player].x + mathCos(players[player].dir + r2d(55)) * hitboxSize * players[player].powerup.size)
-        const pyRight = Math.round(players[player].y + mathSin(players[player].dir + r2d(55)) * hitboxSize * players[player].powerup.size)
+        // const pxFront2 = Math.round(players[player].x + mathCos(players[player].dir))
+        // const pyFront2 = Math.round(players[player].y + mathSin(players[player].dir))
+
+        // Use different angles for robot mode
+        const hitboxAngle = players[player].powerup.robot == 0 ? CONFIG.HITBOX_ANGLE : CONFIG.HITBOX_ANGLE_ROBOT
+        // Robot have slightly larger hitbox distance
+        const hitboxDistanceMultiplier = players[player].powerup.robot == 0 ? 1 : 1.4
+
+        const pxLeft = Math.round(players[player].x + mathCos(players[player].dir - r2d(hitboxAngle)) * hitboxSize * hitboxDistanceMultiplier * players[player].powerup.size)
+        const pyLeft = Math.round(players[player].y + mathSin(players[player].dir - r2d(hitboxAngle)) * hitboxSize * hitboxDistanceMultiplier * players[player].powerup.size)
+        const pxRight = Math.round(players[player].x + mathCos(players[player].dir + r2d(hitboxAngle)) * hitboxSize * hitboxDistanceMultiplier * players[player].powerup.size)
+        const pyRight = Math.round(players[player].y + mathSin(players[player].dir + r2d(hitboxAngle)) * hitboxSize * hitboxDistanceMultiplier * players[player].powerup.size)
 
         const imgDataFrontTH = ctxTH.getImageData(pxFront, pyFront, 1, 1).data
         const imgDataFrontPH = ctxPH.getImageData(pxFront, pyFront, 1, 1).data
-        const imgDataFront2TH = ctxTH.getImageData(pxFront2, pyFront2, 1, 1).data
-        const imgDataFront2PH = ctxPH.getImageData(pxFront2, pyFront2, 1, 1).data
+        // const imgDataFront2TH = ctxTH.getImageData(pxFront2, pyFront2, 1, 1).data
+        // const imgDataFront2PH = ctxPH.getImageData(pxFront2, pyFront2, 1, 1).data
         const imgDataLeftTH = ctxTH.getImageData(pxLeft, pyLeft, 1, 1).data
         const imgDataLeftPH = ctxPH.getImageData(pxLeft, pyLeft, 1, 1).data
         const imgDataRightTH = ctxTH.getImageData(pxRight, pyRight, 1, 1).data
@@ -488,14 +503,13 @@ function draw() {
             if (players[player].powerup.invisible == 0) {
                 // don't check if invisible
                 if (players[player].powerup.robot == 0) {
-                    // check alpha value of pixels front, front2, left, right
-                    if (imgDataFrontTH[3] == 255 || imgDataFront2TH[3] == 255 || imgDataLeftTH[3] == 255 || imgDataRightTH[3] == 255) {
+                    // check alpha value of pixels front, left, right
+                    if (imgDataFrontTH[3] == 255 || imgDataLeftTH[3] == 255 || imgDataRightTH[3] == 255) {
                         givePoints(players[player])
                         continue
                     }
                 } else {
-                    if (imgDataFrontTH[3] == 255) {
-                        // if robot only check alpha value of front
+                    if (imgDataLeftTH[3] == 255 || imgDataRightTH[3] == 255) {
                         givePoints(players[player])
                         continue
                     }
@@ -624,8 +638,6 @@ const drawGameUI = () => {
 
 // executes powerups
 function doPowerups(puPlayer, index) {
-    let gTimeout = 8000
-    let rTimeout = 5000
     let powName = players[puPlayer].powerup.powerupArray[index]
 
     // powerup starts
@@ -634,33 +646,33 @@ function doPowerups(puPlayer, index) {
     }
     if (powName == "g_slow") {
         players[puPlayer].powerup.speed *= 0.5
-        players[puPlayer].powerup.toClear[index] = setTimeout(() => (players[puPlayer].powerup.speed *= 2), gTimeout)
+        players[puPlayer].powerup.toClear[index] = setTimeout(() => (players[puPlayer].powerup.speed *= 2), CONFIG.GREEN_TIMEOUT)
     }
     if (powName == "g_fast") {
         players[puPlayer].powerup.speed *= 2
-        players[puPlayer].powerup.toClear[index] = setTimeout(() => (players[puPlayer].powerup.speed *= 0.5), gTimeout)
+        players[puPlayer].powerup.toClear[index] = setTimeout(() => (players[puPlayer].powerup.speed *= 0.5), CONFIG.GREEN_TIMEOUT)
     }
     if (powName == "g_thin") {
         players[puPlayer].powerup.size *= 0.5
-        players[puPlayer].powerup.toClear[index] = setTimeout(() => (players[puPlayer].powerup.size *= 2), gTimeout)
+        players[puPlayer].powerup.toClear[index] = setTimeout(() => (players[puPlayer].powerup.size *= 2), CONFIG.GREEN_TIMEOUT)
     }
     if (powName == "g_robot") {
         players[puPlayer].powerup.robot++
-        players[puPlayer].powerup.toClear[index] = setTimeout(() => players[puPlayer].powerup.robot--, gTimeout)
+        players[puPlayer].powerup.toClear[index] = setTimeout(() => players[puPlayer].powerup.robot--, CONFIG.GREEN_TIMEOUT)
     }
     if (powName == "g_side") {
         players[puPlayer].powerup.side++
-        players[puPlayer].powerup.toClear[index] = setTimeout(() => players[puPlayer].powerup.side--, gTimeout)
+        players[puPlayer].powerup.toClear[index] = setTimeout(() => players[puPlayer].powerup.side--, CONFIG.GREEN_TIMEOUT)
     }
     if (powName == "g_invisible") {
         players[puPlayer].powerup.invisible++
-        players[puPlayer].powerup.toClear[index] = setTimeout(() => players[puPlayer].powerup.invisible--, gTimeout)
+        players[puPlayer].powerup.toClear[index] = setTimeout(() => players[puPlayer].powerup.invisible--, CONFIG.GREEN_TIMEOUT)
     }
     if (powName == "r_slow") {
         for (const otherPlayers in players) {
             if (otherPlayers != puPlayer) {
                 players[otherPlayers].powerup.speed *= 0.5
-                players[otherPlayers].powerup.toClear[index] = setTimeout(() => (players[otherPlayers].powerup.speed *= 2), rTimeout)
+                players[otherPlayers].powerup.toClear[index] = setTimeout(() => (players[otherPlayers].powerup.speed *= 2), CONFIG.RED_TIMEOUT)
             }
         }
     }
@@ -668,7 +680,7 @@ function doPowerups(puPlayer, index) {
         for (const otherPlayers in players) {
             if (otherPlayers != puPlayer) {
                 players[otherPlayers].powerup.speed *= 2
-                players[otherPlayers].powerup.toClear[index] = setTimeout(() => (players[otherPlayers].powerup.speed *= 0.5), rTimeout)
+                players[otherPlayers].powerup.toClear[index] = setTimeout(() => (players[otherPlayers].powerup.speed *= 0.5), CONFIG.RED_TIMEOUT)
             }
         }
     }
@@ -676,7 +688,7 @@ function doPowerups(puPlayer, index) {
         for (const otherPlayers in players) {
             if (otherPlayers != puPlayer) {
                 players[otherPlayers].powerup.size *= 2
-                players[otherPlayers].powerup.toClear[index] = setTimeout(() => (players[otherPlayers].powerup.size *= 0.5), rTimeout)
+                players[otherPlayers].powerup.toClear[index] = setTimeout(() => (players[otherPlayers].powerup.size *= 0.5), CONFIG.RED_TIMEOUT)
             }
         }
     }
@@ -684,7 +696,7 @@ function doPowerups(puPlayer, index) {
         for (const otherPlayers in players) {
             if (otherPlayers != puPlayer) {
                 players[otherPlayers].powerup.robot++
-                players[otherPlayers].powerup.toClear[index] = setTimeout(() => players[otherPlayers].powerup.robot--, rTimeout)
+                players[otherPlayers].powerup.toClear[index] = setTimeout(() => players[otherPlayers].powerup.robot--, CONFIG.RED_TIMEOUT)
             }
         }
     }
@@ -692,7 +704,7 @@ function doPowerups(puPlayer, index) {
         for (const otherPlayers in players) {
             if (otherPlayers != puPlayer) {
                 players[otherPlayers].powerup.reverse++
-                players[otherPlayers].powerup.toClear[index] = setTimeout(() => players[otherPlayers].powerup.reverse--, rTimeout)
+                players[otherPlayers].powerup.toClear[index] = setTimeout(() => players[otherPlayers].powerup.reverse--, CONFIG.RED_TIMEOUT)
             }
         }
     }
@@ -706,13 +718,13 @@ function doPowerups(puPlayer, index) {
     }
     if (powName == "b_sides") {
         achtung.sides++
-        achtung.clearSides = setTimeout(() => achtung.sides--, gTimeout)
+        achtung.clearSides = setTimeout(() => achtung.sides--, CONFIG.GREEN_TIMEOUT)
     }
 }
 
 // updates the achtung object with data of a new powerup
 function powerupSpawner() {
-    if (achtung.powerupsOnScreen.length > 30) return
+    if (achtung.powerupsOnScreen.length > CONFIG.POWERUP_LIMIT) return
     let newPow = Math.floor(Math.random() * achtung.powerups.length),
         spawnX = Math.floor(Math.random() * h),
         spawnY = Math.floor(Math.random() * h),
